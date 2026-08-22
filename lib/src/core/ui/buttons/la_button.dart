@@ -21,7 +21,8 @@ class LaButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.background,
-        minimumSize: const Size.fromHeight(54),
+        // Use a finite minimum width to avoid forcing infinite constraints
+        minimumSize: const Size(64, 54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontWeight: FontWeight.w800),
       ),

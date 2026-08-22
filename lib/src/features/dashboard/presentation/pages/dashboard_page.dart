@@ -6,6 +6,7 @@ import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/home_layout.dart';
+import '../../../championships/presentation/pages/create_championship_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -79,7 +80,18 @@ class DashboardPage extends StatelessWidget {
               spacing: 12,
               runSpacing: 12,
               children: quickActions.map((action) {
-                return LaButton(label: action, onPressed: () {});
+                return LaButton(
+                  label: action,
+                  onPressed: () {
+                    if (action == 'Novo Campeonato') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CreateChampionshipPage(),
+                        ),
+                      );
+                    }
+                  },
+                );
               }).toList(),
             ),
 

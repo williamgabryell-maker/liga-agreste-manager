@@ -60,7 +60,9 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: ui_colors.AppColors.primary,
           foregroundColor: ui_colors.AppColors.background,
-          minimumSize: const Size.fromHeight(54),
+          // Use a finite minimum width (avoid Size.fromHeight which yields
+          // an infinite width constraint in some layouts)
+          minimumSize: const Size(64, 54),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),

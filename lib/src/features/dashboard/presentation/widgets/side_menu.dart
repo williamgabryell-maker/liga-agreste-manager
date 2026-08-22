@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/ui/cards/la_card.dart';
 import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
+import '../../../championships/presentation/pages/championships_page.dart';
 
 class SideMenu extends StatelessWidget {
   const SideMenu({super.key});
@@ -30,7 +31,20 @@ class SideMenu extends StatelessWidget {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
-                onTap: () {},
+                onTap: () {
+                  if (item.label == 'Campeonatos') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ChampionshipsPage(),
+                      ),
+                    );
+                    return;
+                  }
+                  if (item.label == 'Dashboard') {
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    return;
+                  }
+                },
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
