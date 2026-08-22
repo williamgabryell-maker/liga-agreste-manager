@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
-import '../features/authentication/presentation/pages/login_page.dart';
+import '../features/dashboard/presentation/pages/dashboard_page.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -12,7 +12,7 @@ class App extends StatelessWidget {
       title: 'Liga Agreste Manager',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      home: const LoginPage(),
+      home: const DashboardPage(),
     );
   }
 }
