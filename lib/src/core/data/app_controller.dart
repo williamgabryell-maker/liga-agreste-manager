@@ -179,11 +179,23 @@ class AppController extends ChangeNotifier {
   Future<AppUser?> _fetchProfile(String id, String email) async {
     final row = await _db.from('profiles').select().eq('id', id).maybeSingle();
     if (row == null) {
-      return AppUser(
-          id: id,
-          name: email.split('@').first,
-          email: email,
-          role: UserRole.torcedor);
+      // Primeiro login após confirmar o email: cria o perfil com os dados
+      // guardados no cadastro (nome e papel).
+      final meta = _db.auth.currentUser?.userMetadata ?? const {};
+      final name = (meta['name'] as String?)?.trim();
+      final role = UserRole.fromName(meta['role'] as String?);
+      final displayName =
+          (name == null || name.isEmpty) ? email.split('@').first : name;
+      try {
+        await _db.from('profiles').upsert({
+          'id': id,
+          'name': displayName,
+          'role': role.name,
+        });
+      } catch (e) {
+        debugPrint('criar perfil no primeiro login: $e');
+      }
+      return AppUser(id: id, name: displayName, email: email, role: role);
     }
     return AppUser(
       id: id,
@@ -254,19 +266,23 @@ class AppController extends ChangeNotifier {
       return null;
     }
     try {
-      final res = await _db.auth.signUp(email: email, password: password);
+      final res = await _db.auth.signUp(
+        email: email,
+        password: password,
+        data: {'name': name, 'role': role.name},
+      );
       final u = res.user;
-      if (u == null) {
-        return 'Cadastro criado. Confirme seu email para entrar.';
+      if (u == null || res.session == null) {
+        // Sem sessão (confirmação de email ligada) ainda não dá para gravar
+        // o perfil: o banco barra. O perfil é criado no primeiro login.
+        return 'Cadastro criado! Confirme pelo email que enviamos e depois '
+            'entre com email e senha.';
       }
       await _db.from('profiles').upsert({
         'id': u.id,
         'name': name,
         'role': role.name,
       });
-      if (res.session == null) {
-        return 'Cadastro criado. Confirme seu email para entrar.';
-      }
       _user = AppUser(id: u.id, name: name, email: email, role: role);
       await refresh();
       notifyListeners();
@@ -307,8 +323,18 @@ class AppController extends ChangeNotifier {
     if (m.contains('already registered') || m.contains('already exists')) {
       return 'Este email já tem conta. Tente entrar.';
     }
+    if (m.contains('rate limit') || m.contains('too many')) {
+      return 'Muitas tentativas seguidas. Espere alguns minutos e tente '
+          'de novo.';
+    }
+    if (m.contains('not confirmed') || m.contains('confirm your email')) {
+      return 'Confirme seu email pelo link que enviamos e depois entre.';
+    }
     if (m.contains('password')) {
       return 'Senha fraca: use pelo menos 6 caracteres.';
+    }
+    if (m.contains('invalid') && m.contains('email')) {
+      return 'Confira o email informado.';
     }
     if (m.contains('email')) return 'Confira o email informado.';
     return 'Não foi possível concluir. Tente de novo.';
