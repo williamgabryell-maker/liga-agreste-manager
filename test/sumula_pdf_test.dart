@@ -68,4 +68,41 @@ void main() {
     // Assinatura de arquivo PDF: %PDF
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
+
+  test('PDF pós-jogo marca gol, assistência e cartão do jogador', () {
+    const champ = Championship(
+      id: 'c1', ownerId: 'o1', name: 'Copa', modality: Modality.fut7,
+      category: 'Adulto', city: 'Itaíba/PE',
+      format: ChampionshipFormat.grupos, status: ChampionshipStatus.ativo,
+    );
+    final match = MatchGame(
+      id: 'm1', championshipId: 'c1', homeTeamId: 'a', awayTeamId: 'b',
+      round: 1, phase: MatchPhase.grupos, groupName: 'A',
+    );
+    const scorer = Athlete(id: 'a9', teamId: 'a', name: 'Atacante', number: 9);
+    final data = buildSumulaData(
+      championship: champ, match: match,
+      homeTeam: const Team(id: 'a', championshipId: 'c1', name: 'Real'),
+      awayTeam: const Team(id: 'b', championshipId: 'c1', name: 'CSI'),
+      homeAthletes: const [scorer], awayAthletes: const [],
+      events: const [
+        MatchEvent(id: 'e1', matchId: 'm1', championshipId: 'c1', teamId: 'a',
+            type: MatchEventType.gol, athleteId: 'a9',
+            athleteName: 'Atacante', minute: 23),
+        MatchEvent(id: 'e2', matchId: 'm1', championshipId: 'c1', teamId: 'a',
+            type: MatchEventType.gol, athleteId: 'a9',
+            athleteName: 'Atacante', minute: 45),
+        MatchEvent(id: 'e3', matchId: 'm1', championshipId: 'c1', teamId: 'a',
+            type: MatchEventType.cartaoAmarelo, athleteId: 'a9',
+            athleteName: 'Atacante', minute: 50),
+        MatchEvent(id: 'e4', matchId: 'm1', championshipId: 'c1', teamId: 'b',
+            type: MatchEventType.gol, athleteName: 'Visitante Manual'),
+      ],
+    );
+    expect(data.marksFor(scorer, MatchEventType.gol), "2 (23', 45')");
+    expect(data.marksFor(scorer, MatchEventType.cartaoAmarelo), "1 (50')");
+    expect(data.homeScore, 2);
+    expect(data.awayScore, 1);
+    expect(data.extraRows('b', const []).single.goals, '1');
+  });
 }

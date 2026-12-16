@@ -18,6 +18,13 @@ class SumulaData {
     required this.awayTeamName,
     required this.homeAthletes,
     required this.awayAthletes,
+    this.events = const [],
+    this.homeTeamId,
+    this.awayTeamId,
+    this.homeScore,
+    this.awayScore,
+    this.homePenalties,
+    this.awayPenalties,
   });
 
   final String championshipName;
@@ -29,6 +36,73 @@ class SumulaData {
   final String awayTeamName;
   final List<Athlete> homeAthletes;
   final List<Athlete> awayAthletes;
+
+  /// Lances lançados na súmula pós-jogo (gols, assistências, cartões).
+  /// Vazios na súmula pré-jogo, que sai em branco para preencher à mão.
+  final List<MatchEvent> events;
+  final String? homeTeamId;
+  final String? awayTeamId;
+  final int? homeScore;
+  final int? awayScore;
+  final int? homePenalties;
+  final int? awayPenalties;
+
+  bool get hasEvents => events.isNotEmpty;
+
+  /// Marcações de um atleta: ex. gols "2 (23', 45')", ou vazio.
+  String marksFor(Athlete athlete, MatchEventType type) {
+    final mine = events.where((e) =>
+        e.type == type &&
+        (e.athleteId == athlete.id ||
+            (e.athleteId == null &&
+                e.teamId == athlete.teamId &&
+                e.athleteName.trim().toLowerCase() ==
+                    athlete.name.trim().toLowerCase())));
+    return _formatMarks(mine);
+  }
+
+  /// Lances de atletas fora da lista (nome manual/não identificado).
+  List<({String name, String goals, String assists, String yellows, String reds})>
+      extraRows(String? teamId, List<Athlete> athletes) {
+    final ids = athletes.map((a) => a.id).toSet();
+    final names =
+        athletes.map((a) => a.name.trim().toLowerCase()).toSet();
+    final byName = <String, List<MatchEvent>>{};
+    for (final e in events.where((e) => e.teamId == teamId)) {
+      final known = (e.athleteId != null && ids.contains(e.athleteId)) ||
+          (e.athleteId == null &&
+              names.contains(e.athleteName.trim().toLowerCase()));
+      if (known) continue;
+      final name =
+          e.athleteName.trim().isEmpty ? 'Não identificado' : e.athleteName;
+      byName.putIfAbsent(name, () => []).add(e);
+    }
+    return [
+      for (final entry in byName.entries)
+        (
+          name: entry.key,
+          goals: _formatMarks(
+              entry.value.where((e) => e.type == MatchEventType.gol)),
+          assists: _formatMarks(entry.value
+              .where((e) => e.type == MatchEventType.assistencia)),
+          yellows: _formatMarks(entry.value
+              .where((e) => e.type == MatchEventType.cartaoAmarelo)),
+          reds: _formatMarks(entry.value
+              .where((e) => e.type == MatchEventType.cartaoVermelho)),
+        ),
+    ];
+  }
+
+  static String _formatMarks(Iterable<MatchEvent> marks) {
+    final list = marks.toList();
+    if (list.isEmpty) return '';
+    final minutes = [
+      for (final e in list)
+        if (e.minute != null) "${e.minute}'",
+    ];
+    if (minutes.isEmpty) return '${list.length}';
+    return '${list.length} (${minutes.join(', ')})';
+  }
 }
 
 List<Athlete> _sortedAthletes(List<Athlete> athletes) =>
@@ -47,6 +121,7 @@ SumulaData buildSumulaData({
   required Team? awayTeam,
   required List<Athlete> homeAthletes,
   required List<Athlete> awayAthletes,
+  List<MatchEvent> events = const [],
 }) {
   final phase = match.phase == MatchPhase.grupos && match.groupName != null
       ? 'Fase de grupos - Grupo ${match.groupName} - Rodada ${match.round}'
@@ -63,6 +138,15 @@ SumulaData buildSumulaData({
     awayTeamName: awayTeam?.name ?? 'A definir',
     homeAthletes: _sortedAthletes(homeAthletes),
     awayAthletes: _sortedAthletes(awayAthletes),
+    events: events.where((e) => e.matchId == match.id).toList(),
+    homeTeamId: match.homeTeamId,
+    awayTeamId: match.awayTeamId,
+    homeScore: match.homeGoals ??
+        (events.isEmpty ? null : scoreFromEvents(match, events).home),
+    awayScore: match.awayGoals ??
+        (events.isEmpty ? null : scoreFromEvents(match, events).away),
+    homePenalties: match.homePenalties,
+    awayPenalties: match.awayPenalties,
   );
 }
 
@@ -73,7 +157,7 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
   final doc = pw.Document();
   const blankRows = 4;
 
-  pw.Widget teamTable(String teamName, List<Athlete> athletes) {
+  pw.Widget teamTable(String teamName, String? teamId, List<Athlete> athletes) {
     pw.Widget cell(String text, {bool header = false}) => pw.Padding(
           padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
           child: pw.Text(
@@ -94,11 +178,13 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
         pw.Table(
           border: pw.TableBorder.all(width: 0.6),
           columnWidths: const {
-            0: pw.FixedColumnWidth(34),
+            0: pw.FixedColumnWidth(30),
             1: pw.FlexColumnWidth(3),
             2: pw.FlexColumnWidth(2),
-            3: pw.FixedColumnWidth(44),
+            3: pw.FixedColumnWidth(62),
             4: pw.FixedColumnWidth(52),
+            5: pw.FixedColumnWidth(44),
+            6: pw.FixedColumnWidth(44),
           },
           children: [
             pw.TableRow(
@@ -108,7 +194,9 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
                 cell('Atleta', header: true),
                 cell('Assinatura', header: true),
                 cell('Gols', header: true),
-                cell('Cartões', header: true),
+                cell('Assist.', header: true),
+                cell('Amarelo', header: true),
+                cell('Vermelho', header: true),
               ],
             ),
             for (final a in athletes)
@@ -116,11 +204,25 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
                 cell(a.number?.toString() ?? ''),
                 cell(a.name),
                 cell(''),
+                cell(data.marksFor(a, MatchEventType.gol)),
+                cell(data.marksFor(a, MatchEventType.assistencia)),
+                cell(data.marksFor(a, MatchEventType.cartaoAmarelo)),
+                cell(data.marksFor(a, MatchEventType.cartaoVermelho)),
+              ]),
+            for (final extra in data.extraRows(teamId, athletes))
+              pw.TableRow(children: [
                 cell(''),
+                cell(extra.name),
                 cell(''),
+                cell(extra.goals),
+                cell(extra.assists),
+                cell(extra.yellows),
+                cell(extra.reds),
               ]),
             for (var i = 0; i < blankRows; i++)
               pw.TableRow(children: [
+                cell(''),
+                cell(''),
                 cell(''),
                 cell(''),
                 cell(''),
@@ -184,16 +286,20 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
               ),
               pw.Padding(
                 padding: const pw.EdgeInsets.all(6),
-                child: pw.Text('Placar final: ${data.homeTeamName} ____ x ____ '
-                    '${data.awayTeamName}'),
+                child: pw.Text(data.homeScore == null
+                    ? 'Placar final: ${data.homeTeamName} ____ x ____ '
+                        '${data.awayTeamName}'
+                    : 'Placar final: ${data.homeTeamName} ${data.homeScore} x '
+                        '${data.awayScore} ${data.awayTeamName}'
+                        '${data.homePenalties != null ? ' (pênaltis ${data.homePenalties} x ${data.awayPenalties})' : ''}'),
               ),
             ]),
           ],
         ),
         pw.SizedBox(height: 18),
-        teamTable(data.homeTeamName, data.homeAthletes),
+        teamTable(data.homeTeamName, data.homeTeamId, data.homeAthletes),
         pw.SizedBox(height: 18),
-        teamTable(data.awayTeamName, data.awayAthletes),
+        teamTable(data.awayTeamName, data.awayTeamId, data.awayAthletes),
         pw.SizedBox(height: 18),
         lines('Substituições (equipe, sai, entra, minuto)', 4),
         pw.SizedBox(height: 14),

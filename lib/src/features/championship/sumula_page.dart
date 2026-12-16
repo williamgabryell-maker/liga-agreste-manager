@@ -44,6 +44,9 @@ class _SumulaPageState extends State<SumulaPage> {
           match.homeTeamId == null ? [] : app.athletesOf(match.homeTeamId!),
       awayAthletes:
           match.awayTeamId == null ? [] : app.athletesOf(match.awayTeamId!),
+      // Lances já lançados (inclusive os ainda não salvos nesta tela)
+      // entram no PDF: gol/assistência/cartão ao lado do nome.
+      events: _events ?? app.eventsOfMatch(match.id),
     );
     await Printing.layoutPdf(
       name: 'sumula-${data.homeTeamName}-x-${data.awayTeamName}.pdf',
