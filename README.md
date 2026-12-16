@@ -131,3 +131,5 @@ lateral).
   Ouro, para ligas.
 
 Cobrança ainda não está ativa nesta versão.
+
+Site publicado: https://williamgabryell-maker.github.io/liga-agreste-manager/
