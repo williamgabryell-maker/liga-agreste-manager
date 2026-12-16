@@ -77,15 +77,18 @@ class AthletePage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.18),
-                    child: Text(athlete.number?.toString() ?? '-',
-                        style: const TextStyle(
-                            fontSize: 22,
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w800)),
-                  ),
+                  athlete.photoUrl.isNotEmpty
+                      ? CrestImage(image: athlete.photoUrl, size: 60, round: true, name: athlete.name)
+                      : CircleAvatar(
+                          radius: 30,
+                          backgroundColor:
+                              AppColors.primary.withValues(alpha: 0.18),
+                          child: Text(athlete.number?.toString() ?? '-',
+                              style: const TextStyle(
+                                  fontSize: 22,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w800)),
+                        ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

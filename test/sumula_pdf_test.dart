@@ -105,4 +105,19 @@ void main() {
     expect(data.awayScore, 1);
     expect(data.extraRows('b', const []).single.goals, '1');
   });
+
+  test('PDF com brasão base64 gera sem erro', () async {
+    const png1x1 =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4f53hPwAHhQLW7bNTlAAAAABJRU5ErkJggg==';
+    const data = SumulaData(
+      championshipName: 'Copa', modalityLabel: 'Fut7', phaseLabel: 'Rodada 1',
+      dateLabel: '19/12/2026', venue: 'Sítio Saco',
+      homeTeamName: 'Real', awayTeamName: 'CSI',
+      homeAthletes: [], awayAthletes: [],
+      homeCrest: png1x1, awayCrest: png1x1,
+    );
+    final bytes = await buildSumulaPdf(data);
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    expect(bytes.length, greaterThan(1000));
+  });
 }

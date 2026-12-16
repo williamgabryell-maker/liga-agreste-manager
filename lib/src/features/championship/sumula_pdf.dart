@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -25,6 +28,8 @@ class SumulaData {
     this.awayScore,
     this.homePenalties,
     this.awayPenalties,
+    this.homeCrest = '',
+    this.awayCrest = '',
   });
 
   final String championshipName;
@@ -46,6 +51,10 @@ class SumulaData {
   final int? awayScore;
   final int? homePenalties;
   final int? awayPenalties;
+
+  /// Brasões (URL ou data URI base64) impressos ao lado dos nomes.
+  final String homeCrest;
+  final String awayCrest;
 
   bool get hasEvents => events.isNotEmpty;
 
@@ -147,17 +156,39 @@ SumulaData buildSumulaData({
         (events.isEmpty ? null : scoreFromEvents(match, events).away),
     homePenalties: match.homePenalties,
     awayPenalties: match.awayPenalties,
+    homeCrest: homeTeam?.crestUrl ?? '',
+    awayCrest: awayTeam?.crestUrl ?? '',
   );
 }
 
 /// Gera o PDF da súmula (A4), preenchido com campeonato, jogo e
 /// atletas cadastrados, com espaços para preencher à mão:
 /// assinatura, gols, cartões, substituições e observações.
+Future<pw.MemoryImage?> _crestImage(String image) async {
+  if (image.isEmpty) return null;
+  try {
+    if (image.startsWith('data:')) {
+      return pw.MemoryImage(base64Decode(image.split(',').last));
+    }
+    final response = await http
+        .get(Uri.parse(image))
+        .timeout(const Duration(seconds: 8));
+    if (response.statusCode == 200) {
+      return pw.MemoryImage(response.bodyBytes);
+    }
+  } catch (_) {
+    // Sem brasão acessível: súmula sai só com o nome.
+  }
+  return null;
+}
+
 Future<Uint8List> buildSumulaPdf(SumulaData data) async {
   final doc = pw.Document();
+  final homeCrest = await _crestImage(data.homeCrest);
+  final awayCrest = await _crestImage(data.awayCrest);
   const blankRows = 4;
 
-  pw.Widget teamTable(String teamName, String? teamId, List<Athlete> athletes) {
+  pw.Widget teamTable(String teamName, String? teamId, List<Athlete> athletes, pw.MemoryImage? crest) {
     pw.Widget cell(String text, {bool header = false}) => pw.Padding(
           padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
           child: pw.Text(
@@ -172,8 +203,15 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text(teamName,
-            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+        pw.Row(children: [
+          if (crest != null) ...[
+            pw.Image(crest, width: 36, height: 36, fit: pw.BoxFit.contain),
+            pw.SizedBox(width: 8),
+          ],
+          pw.Text(teamName,
+              style:
+                  pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+        ]),
         pw.SizedBox(height: 4),
         pw.Table(
           border: pw.TableBorder.all(width: 0.6),
@@ -265,6 +303,24 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
             style: const pw.TextStyle(fontSize: 12),
           ),
         ),
+        pw.SizedBox(height: 10),
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.center,
+          children: [
+            if (homeCrest != null)
+              pw.Image(homeCrest, width: 44, height: 44, fit: pw.BoxFit.contain),
+            pw.SizedBox(width: 10),
+            pw.Text(
+              data.homeScore == null
+                  ? '${data.homeTeamName}  x  ${data.awayTeamName}'
+                  : '${data.homeTeamName}  ${data.homeScore} x ${data.awayScore}  ${data.awayTeamName}',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(width: 10),
+            if (awayCrest != null)
+              pw.Image(awayCrest, width: 44, height: 44, fit: pw.BoxFit.contain),
+          ],
+        ),
         pw.SizedBox(height: 14),
         pw.Table(
           border: pw.TableBorder.all(width: 0.6),
@@ -297,9 +353,9 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
           ],
         ),
         pw.SizedBox(height: 18),
-        teamTable(data.homeTeamName, data.homeTeamId, data.homeAthletes),
+        teamTable(data.homeTeamName, data.homeTeamId, data.homeAthletes, homeCrest),
         pw.SizedBox(height: 18),
-        teamTable(data.awayTeamName, data.awayTeamId, data.awayAthletes),
+        teamTable(data.awayTeamName, data.awayTeamId, data.awayAthletes, awayCrest),
         pw.SizedBox(height: 18),
         lines('Substituições (equipe, sai, entra, minuto)', 4),
         pw.SizedBox(height: 14),

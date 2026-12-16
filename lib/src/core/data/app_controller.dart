@@ -355,6 +355,23 @@ class AppController extends ChangeNotifier {
       for (final r in champs) Championship.fromMap(r),
     ];
     _teams = [for (final r in teams) Team.fromMap(r)];
+    // Contato privado do responsável (só organizador/dono lê via RLS).
+    try {
+      final contacts = await _db.from('team_contacts').select();
+      final byTeam = {for (final r in contacts) r['team_id'] as String: r};
+      _teams = [
+        for (final t in _teams)
+          byTeam[t.id] == null
+              ? t
+              : t.copyWith(
+                  managerName: byTeam[t.id]!['manager_name'] as String? ?? '',
+                  managerPhone:
+                      byTeam[t.id]!['manager_phone'] as String? ?? '',
+                ),
+      ];
+    } catch (_) {
+      // Tabela ainda não criada (migração pendente): segue sem contato.
+    }
     _athletes = [for (final r in athletes) Athlete.fromMap(r)];
     _matches = [for (final r in matches) MatchGame.fromMap(r)];
     _events = [for (final r in events) MatchEvent.fromMap(r)];
@@ -408,7 +425,31 @@ class AppController extends ChangeNotifier {
       return null;
     }
     try {
-      await _db.from('teams').upsert(team.toMap());
+      try {
+        await _db.from('teams').upsert(team.toMap());
+      } catch (_) {
+        // Coluna crest_url ainda não existe: salva sem brasão por ora.
+        final legacy = team.toMap()..remove('crest_url');
+        await _db.from('teams').upsert(legacy);
+        if (team.crestUrl.isNotEmpty) {
+          await refresh();
+          return 'Time salvo, mas o brasão precisa da atualização do '
+              'banco (SQL novo) para gravar.';
+        }
+      }
+      if (team.managerName.isNotEmpty || team.managerPhone.isNotEmpty) {
+        try {
+          await _db.from('team_contacts').upsert({
+            'team_id': team.id,
+            'manager_name': team.managerName,
+            'manager_phone': team.managerPhone,
+          });
+        } catch (_) {
+          await refresh();
+          return 'Time salvo, mas responsável/telefone precisam da '
+              'atualização do banco (SQL novo) para gravar.';
+        }
+      }
       await refresh();
       return null;
     } catch (e) {
@@ -423,6 +464,9 @@ class AppController extends ChangeNotifier {
     required String championshipId,
     required String name,
     required String city,
+    String crestUrl = '',
+    String managerName = '',
+    String managerPhone = '',
   }) async {
     if (_user == null || _user!.role != UserRole.dirigente) {
       return 'Entre com login de dirigente para cadastrar sua equipe.';
@@ -434,6 +478,9 @@ class AppController extends ChangeNotifier {
       city: city,
       managerId: _user!.id,
       approved: false,
+      crestUrl: crestUrl,
+      managerName: managerName,
+      managerPhone: managerPhone,
     );
     final error = await saveTeam(team);
     if (error != null) return error;
@@ -499,7 +546,17 @@ class AppController extends ChangeNotifier {
       return null;
     }
     try {
-      await _db.from('athletes').upsert(athlete.toMap());
+      try {
+        await _db.from('athletes').upsert(athlete.toMap());
+      } catch (_) {
+        final legacy = athlete.toMap()..remove('photo_url');
+        await _db.from('athletes').upsert(legacy);
+        if (athlete.photoUrl.isNotEmpty) {
+          await refresh();
+          return 'Atleta salvo, mas a foto precisa da atualização do '
+              'banco (SQL novo) para gravar.';
+        }
+      }
       await refresh();
       return null;
     } catch (e) {

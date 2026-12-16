@@ -278,6 +278,9 @@ class Team {
     this.managerId,
     this.groupName,
     this.approved = true,
+    this.crestUrl = '',
+    this.managerName = '',
+    this.managerPhone = '',
     this.isDemo = false,
   });
 
@@ -296,6 +299,14 @@ class Team {
   /// Falso quando o dirigente inscreveu a equipe e o organizador
   /// ainda não aprovou. Time pendente não entra em tabela nem jogos.
   final bool approved;
+
+  /// Brasão: URL ou imagem pequena em data URI (base64).
+  final String crestUrl;
+
+  /// Responsável/dirigente e telefone: dado privado, guardado em
+  /// team_contacts e só visível para organizador e dono do time.
+  final String managerName;
+  final String managerPhone;
   final bool isDemo;
 
   static const _unset = Object();
@@ -306,6 +317,9 @@ class Team {
     String? managerId,
     Object? groupName = _unset,
     bool? approved,
+    String? crestUrl,
+    String? managerName,
+    String? managerPhone,
   }) =>
       Team(
         id: id,
@@ -316,6 +330,10 @@ class Team {
         groupName: identical(groupName, _unset)
             ? this.groupName
             : groupName as String?,
+        approved: approved ?? this.approved,
+        crestUrl: crestUrl ?? this.crestUrl,
+        managerName: managerName ?? this.managerName,
+        managerPhone: managerPhone ?? this.managerPhone,
         isDemo: isDemo,
       );
 
@@ -327,6 +345,7 @@ class Team {
         'manager_id': managerId,
         'group_name': groupName,
         'approved': approved,
+        'crest_url': crestUrl,
       };
 
   factory Team.fromMap(Map<String, dynamic> map) => Team(
@@ -337,6 +356,9 @@ class Team {
         managerId: map['manager_id'] as String?,
         groupName: map['group_name'] as String?,
         approved: map['approved'] as bool? ?? true,
+        crestUrl: map['crest_url'] as String? ?? '',
+        managerName: map['manager_name'] as String? ?? '',
+        managerPhone: map['manager_phone'] as String? ?? '',
       );
 }
 
@@ -347,6 +369,7 @@ class Athlete {
     required this.name,
     this.position = '',
     this.number,
+    this.photoUrl = '',
     this.isDemo = false,
   });
 
@@ -355,6 +378,9 @@ class Athlete {
   final String name;
   final String position;
   final int? number;
+
+  /// Foto: URL ou imagem pequena em data URI (base64).
+  final String photoUrl;
   final bool isDemo;
 
   Map<String, dynamic> toMap() => {
@@ -363,6 +389,7 @@ class Athlete {
         'name': name,
         'position': position,
         'number': number,
+        'photo_url': photoUrl,
       };
 
   factory Athlete.fromMap(Map<String, dynamic> map) => Athlete(
@@ -371,7 +398,15 @@ class Athlete {
         name: map['name'] as String? ?? '',
         position: map['position'] as String? ?? '',
         number: (map['number'] as num?)?.toInt(),
+        photoUrl: map['photo_url'] as String? ?? '',
       );
+}
+
+extension AthleteCopy on Athlete {
+  Athlete copyWith({String? name, String? position, int? number, String? photoUrl}) =>
+      Athlete(id: id, teamId: teamId, name: name ?? this.name,
+          position: position ?? this.position, number: number ?? this.number,
+          photoUrl: photoUrl ?? this.photoUrl, isDemo: isDemo);
 }
 
 enum MatchStatus {

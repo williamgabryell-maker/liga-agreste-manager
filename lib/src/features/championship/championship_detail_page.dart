@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/image_pick.dart';
 import '../team/team_page.dart';
 import 'championship_form_page.dart';
 import 'match_form_page.dart';
@@ -19,13 +20,23 @@ class ChampionshipDetailPage extends StatelessWidget {
     final app = AppScope.of(context);
     final name = TextEditingController();
     final city = TextEditingController();
+    final managerName = TextEditingController();
+    final managerPhone = TextEditingController();
+    var crest = '';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Cadastrar time'),
-        content: Column(
+        content: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ImagePickField(
+              label: 'Brasão / logo da equipe',
+              image: crest,
+              onChanged: (v) => setDialogState(() => crest = v),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: name,
               decoration: const InputDecoration(labelText: 'Nome do time'),
@@ -36,8 +47,23 @@ class ChampionshipDetailPage extends StatelessWidget {
               decoration: const InputDecoration(
                   labelText: 'Cidade', hintText: 'Ex.: Itaíba/PE'),
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: managerName,
+              decoration: const InputDecoration(
+                  labelText: 'Nome do organizador/responsável do time'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: managerPhone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Telefone/WhatsApp do responsável',
+                helperText: 'Só o organizador do campeonato vê.',
+              ),
+            ),
           ],
-        ),
+        )),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -46,6 +72,7 @@ class ChampionshipDetailPage extends StatelessWidget {
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Cadastrar')),
         ],
+        ),
       ),
     );
     if (ok != true || name.text.trim().isEmpty) return;
@@ -54,6 +81,9 @@ class ChampionshipDetailPage extends StatelessWidget {
       championshipId: championshipId,
       name: name.text.trim(),
       city: city.text.trim(),
+      crestUrl: crest,
+      managerName: managerName.text.trim(),
+      managerPhone: managerPhone.text.trim(),
     ));
     if (context.mounted) {
       showMessage(context, error ?? 'Time cadastrado!');
@@ -384,6 +414,11 @@ class _StandingsCard extends StatelessWidget {
                                   : AppColors.mutedText,
                             )),
                       ),
+                      CrestImage(
+                          image: rows[i].team.crestUrl,
+                          size: 28,
+                          name: rows[i].team.name),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(rows[i].team.name,
                             style:
@@ -854,7 +889,7 @@ class _TeamsTab extends StatelessWidget {
     Widget teamTile(Team t) => Card(
           margin: const EdgeInsets.only(bottom: 10),
           child: ListTile(
-            leading: const Icon(Icons.shield, color: AppColors.primary),
+            leading: CrestImage(image: t.crestUrl, size: 40, name: t.name),
             title: Text(t.name,
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(

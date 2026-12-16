@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/image_pick.dart';
 import 'athlete_page.dart';
 
 /// Página do time: atletas e jogos. Dirigente/organizador edita.
@@ -17,13 +18,22 @@ class TeamPage extends StatelessWidget {
     final name = TextEditingController();
     final position = TextEditingController();
     final number = TextEditingController();
+    var photo = '';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Cadastrar atleta'),
-        content: Column(
+        content: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ImagePickField(
+              label: 'Foto do jogador',
+              image: photo,
+              round: true,
+              onChanged: (v) => setDialogState(() => photo = v),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: name,
               decoration: const InputDecoration(labelText: 'Nome do atleta'),
@@ -42,7 +52,7 @@ class TeamPage extends StatelessWidget {
               decoration: const InputDecoration(labelText: 'Número da camisa'),
             ),
           ],
-        ),
+        )),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -51,6 +61,7 @@ class TeamPage extends StatelessWidget {
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Cadastrar')),
         ],
+        ),
       ),
     );
     if (ok != true || name.text.trim().isEmpty) return;
@@ -60,6 +71,7 @@ class TeamPage extends StatelessWidget {
       name: name.text.trim(),
       position: position.text.trim(),
       number: int.tryParse(number.text.trim()),
+      photoUrl: photo,
     ));
     if (context.mounted) {
       showMessage(context, error ?? 'Atleta cadastrado!');
@@ -70,13 +82,23 @@ class TeamPage extends StatelessWidget {
     final app = AppScope.of(context);
     final name = TextEditingController(text: team.name);
     final city = TextEditingController(text: team.city);
+    final managerName = TextEditingController(text: team.managerName);
+    final managerPhone = TextEditingController(text: team.managerPhone);
+    var crest = team.crestUrl;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Editar time'),
-        content: Column(
+        content: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ImagePickField(
+              label: 'Brasão / logo da equipe',
+              image: crest,
+              onChanged: (v) => setDialogState(() => crest = v),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: name,
               decoration: const InputDecoration(labelText: 'Nome do time'),
@@ -86,8 +108,23 @@ class TeamPage extends StatelessWidget {
               controller: city,
               decoration: const InputDecoration(labelText: 'Cidade'),
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: managerName,
+              decoration: const InputDecoration(
+                  labelText: 'Nome do organizador/responsável do time'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: managerPhone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Telefone/WhatsApp do responsável',
+                helperText: 'Só o organizador do campeonato vê.',
+              ),
+            ),
           ],
-        ),
+        )),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -96,11 +133,18 @@ class TeamPage extends StatelessWidget {
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Salvar')),
         ],
+        ),
       ),
     );
     if (ok != true || name.text.trim().isEmpty) return;
     final error = await app.saveTeam(
-        team.copyWith(name: name.text.trim(), city: city.text.trim()));
+        team.copyWith(
+          name: name.text.trim(),
+          city: city.text.trim(),
+          crestUrl: crest,
+          managerName: managerName.text.trim(),
+          managerPhone: managerPhone.text.trim(),
+        ));
     if (context.mounted) {
       showMessage(context, error ?? 'Time salvo!');
     }
@@ -158,8 +202,7 @@ class TeamPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.shield,
-                          color: AppColors.primary, size: 30),
+                      CrestImage(image: team.crestUrl, size: 52, name: team.name),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(team.name,
@@ -174,6 +217,15 @@ class TeamPage extends StatelessWidget {
                     '${champ?.name ?? ''}',
                     style: const TextStyle(color: AppColors.mutedText),
                   ),
+                  if (canEdit && team.managerName.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Responsável: ${team.managerName}'
+                        '${team.managerPhone.isEmpty ? '' : ' • ${team.managerPhone}'}',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
                   if (!team.approved)
                     const Padding(
                       padding: EdgeInsets.only(top: 6),
@@ -211,13 +263,16 @@ class TeamPage extends StatelessWidget {
               Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.18),
-                    child: Text(a.number?.toString() ?? '-',
-                        style: const TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w800)),
-                  ),
+                  leading: a.photoUrl.isNotEmpty
+                      ? CrestImage(image: a.photoUrl, size: 44, round: true, name: a.name)
+                      : CircleAvatar(
+                          backgroundColor:
+                              AppColors.primary.withValues(alpha: 0.18),
+                          child: Text(a.number?.toString() ?? '-',
+                              style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w800)),
+                        ),
                   title: Text(a.name),
                   subtitle: Text(
                     '${a.position.isEmpty ? 'Sem posição' : a.position}'

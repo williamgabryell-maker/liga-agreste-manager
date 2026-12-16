@@ -186,6 +186,14 @@ class MatchTile extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  CrestImage(
+                      image: AppScope.of(context)
+                              .teamById(m.homeTeamId)
+                              ?.crestUrl ??
+                          '',
+                      size: 30,
+                      name: homeName),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(homeName,
                         textAlign: TextAlign.right,
@@ -205,6 +213,14 @@ class MatchTile extends StatelessWidget {
                     child: Text(awayName,
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
+                  const SizedBox(width: 8),
+                  CrestImage(
+                      image: AppScope.of(context)
+                              .teamById(m.awayTeamId)
+                              ?.crestUrl ??
+                          '',
+                      size: 30,
+                      name: awayName),
                 ],
               ),
               const SizedBox(height: 6),
@@ -268,6 +284,57 @@ class EmptyState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Imagem de brasão/foto: aceita URL http ou data URI base64 pequena.
+class CrestImage extends StatelessWidget {
+  const CrestImage({super.key, required this.image, this.size = 40, this.round = false, this.name = ''});
+  final String image;
+  final double size;
+  final bool round;
+  final String name;
+  @override
+  Widget build(BuildContext context) {
+    Widget fallback() => Container(
+          width: size, height: size,
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.16),
+            shape: round ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: round ? null : BorderRadius.circular(8),
+          ),
+          alignment: Alignment.center,
+          child: name.trim().isEmpty
+              ? Icon(round ? Icons.person : Icons.shield,
+                  color: AppColors.primary, size: size * 0.6)
+              : Text(
+                  name.trim().split(RegExp(r'\s+')).take(2).map((w) => w[0].toUpperCase()).join(),
+                  style: TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: size * 0.36),
+                ),
+        );
+    if (image.isEmpty) return fallback();
+    Widget img;
+    if (image.startsWith('data:')) {
+      try {
+        img = Image.memory(
+          Uri.parse(image).data!.contentAsBytes(),
+          width: size, height: size, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback(),
+        );
+      } catch (_) {
+        return fallback();
+      }
+    } else {
+      img = Image.network(image, width: size, height: size, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback());
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(round ? size / 2 : 8),
+      child: img,
     );
   }
 }

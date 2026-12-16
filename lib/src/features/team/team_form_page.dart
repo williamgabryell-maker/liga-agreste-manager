@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/common.dart';
+import '../../core/widgets/image_pick.dart';
 import 'team_page.dart';
 
 /// Dirigente cadastra a própria equipe e inscreve num campeonato.
@@ -16,6 +17,9 @@ class _TeamFormPageState extends State<TeamFormPage> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _city = TextEditingController();
+  final _managerName = TextEditingController();
+  final _managerPhone = TextEditingController();
+  String _crest = '';
   String? _championshipId;
   bool _busy = false;
 
@@ -23,6 +27,8 @@ class _TeamFormPageState extends State<TeamFormPage> {
   void dispose() {
     _name.dispose();
     _city.dispose();
+    _managerName.dispose();
+    _managerPhone.dispose();
     super.dispose();
   }
 
@@ -38,6 +44,9 @@ class _TeamFormPageState extends State<TeamFormPage> {
       championshipId: _championshipId!,
       name: _name.text.trim(),
       city: _city.text.trim(),
+      crestUrl: _crest,
+      managerName: _managerName.text.trim(),
+      managerPhone: _managerPhone.text.trim(),
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -97,6 +106,27 @@ class _TeamFormPageState extends State<TeamFormPage> {
                   controller: _city,
                   decoration: const InputDecoration(
                       labelText: 'Cidade', hintText: 'Ex.: Itaíba/PE'),
+                ),
+                const SizedBox(height: 14),
+                ImagePickField(
+                  label: 'Brasão / logo da equipe',
+                  image: _crest,
+                  onChanged: (v) => setState(() => _crest = v),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _managerName,
+                  decoration: const InputDecoration(
+                      labelText: 'Nome do organizador/responsável do time'),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _managerPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Telefone/WhatsApp do responsável',
+                    helperText: 'Só o organizador do campeonato vê.',
+                  ),
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
