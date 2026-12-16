@@ -390,7 +390,17 @@ class AppController extends ChangeNotifier {
       return null;
     }
     try {
-      await _db.from('championships').upsert(champ.toMap());
+      try {
+        await _db.from('championships').upsert(champ.toMap());
+      } catch (_) {
+        final legacy = champ.toMap()..remove('logo_url');
+        await _db.from('championships').upsert(legacy);
+        if (champ.logoUrl.isNotEmpty) {
+          await refresh();
+          return 'Campeonato salvo, mas a logo precisa da atualização '
+              'do banco (SQL novo) para gravar.';
+        }
+      }
       await refresh();
       return null;
     } catch (e) {

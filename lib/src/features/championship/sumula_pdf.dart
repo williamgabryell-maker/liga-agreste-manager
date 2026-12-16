@@ -28,6 +28,7 @@ class SumulaData {
     this.awayScore,
     this.homePenalties,
     this.awayPenalties,
+    this.championshipLogo = '',
     this.homeCrest = '',
     this.awayCrest = '',
   });
@@ -53,6 +54,7 @@ class SumulaData {
   final int? awayPenalties;
 
   /// Brasões (URL ou data URI base64) impressos ao lado dos nomes.
+  final String championshipLogo;
   final String homeCrest;
   final String awayCrest;
 
@@ -156,6 +158,7 @@ SumulaData buildSumulaData({
         (events.isEmpty ? null : scoreFromEvents(match, events).away),
     homePenalties: match.homePenalties,
     awayPenalties: match.awayPenalties,
+    championshipLogo: championship.logoUrl,
     homeCrest: homeTeam?.crestUrl ?? '',
     awayCrest: awayTeam?.crestUrl ?? '',
   );
@@ -184,6 +187,7 @@ Future<pw.MemoryImage?> _crestImage(String image) async {
 
 Future<Uint8List> buildSumulaPdf(SumulaData data) async {
   final doc = pw.Document();
+  final champLogo = await _crestImage(data.championshipLogo);
   final homeCrest = await _crestImage(data.homeCrest);
   final awayCrest = await _crestImage(data.awayCrest);
   const blankRows = 4;
@@ -291,6 +295,11 @@ Future<Uint8List> buildSumulaPdf(SumulaData data) async {
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
       build: (context) => [
+        if (champLogo != null)
+          pw.Center(
+              child: pw.Image(champLogo,
+                  width: 64, height: 64, fit: pw.BoxFit.contain)),
+        if (champLogo != null) pw.SizedBox(height: 6),
         pw.Center(
           child: pw.Text('SÚMULA DO JOGO',
               style:

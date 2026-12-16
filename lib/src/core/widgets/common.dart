@@ -112,8 +112,7 @@ class ChampionshipCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.emoji_events_outlined,
-                      color: AppColors.primary),
+                  CrestImage(image: c.logoUrl, size: 44, name: c.name),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(c.name,

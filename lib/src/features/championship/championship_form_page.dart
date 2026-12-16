@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/image_pick.dart';
 
 /// Criar/editar campeonato (organizador).
 class ChampionshipFormPage extends StatefulWidget {
@@ -29,6 +30,7 @@ class _ChampionshipFormPageState extends State<ChampionshipFormPage> {
   late bool _doubleRound;
   late int _yellowsForSuspension;
   late int _redSuspensionMatches;
+  String _logo = '';
   DateTime? _startDate;
   DateTime? _endDate;
   bool _busy = false;
@@ -50,6 +52,7 @@ class _ChampionshipFormPageState extends State<ChampionshipFormPage> {
     _doubleRound = c?.doubleRound ?? false;
     _yellowsForSuspension = c?.yellowsForSuspension ?? 3;
     _redSuspensionMatches = c?.redSuspensionMatches ?? 1;
+    _logo = c?.logoUrl ?? '';
     _startDate = c?.startDate;
     _endDate = c?.endDate;
   }
@@ -96,6 +99,7 @@ class _ChampionshipFormPageState extends State<ChampionshipFormPage> {
       doubleRound: _doubleRound,
       yellowsForSuspension: _yellowsForSuspension,
       redSuspensionMatches: _redSuspensionMatches,
+      logoUrl: _logo,
       startDate: _startDate,
       endDate: _endDate,
       isDemo: existing?.isDemo ?? false,
@@ -127,6 +131,12 @@ class _ChampionshipFormPageState extends State<ChampionshipFormPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                ImagePickField(
+                  label: 'Imagem / logo do campeonato',
+                  image: _logo,
+                  onChanged: (v) => setState(() => _logo = v),
+                ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _name,
                   decoration: const InputDecoration(

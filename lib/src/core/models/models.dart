@@ -149,6 +149,7 @@ class Championship {
     this.doubleRound = false,
     this.yellowsForSuspension = 3,
     this.redSuspensionMatches = 1,
+    this.logoUrl = '',
     this.isDemo = false,
   });
 
@@ -186,6 +187,9 @@ class Championship {
   final int yellowsForSuspension;
   final int redSuspensionMatches;
 
+  /// Logo do campeonato: URL ou imagem pequena em data URI.
+  final String logoUrl;
+
   /// Verdadeiro apenas para dados de exemplo do modo demonstração.
   final bool isDemo;
 
@@ -206,6 +210,7 @@ class Championship {
     bool? doubleRound,
     int? yellowsForSuspension,
     int? redSuspensionMatches,
+    String? logoUrl,
   }) =>
       Championship(
         id: id,
@@ -225,6 +230,7 @@ class Championship {
         doubleRound: doubleRound ?? this.doubleRound,
         yellowsForSuspension: yellowsForSuspension ?? this.yellowsForSuspension,
         redSuspensionMatches: redSuspensionMatches ?? this.redSuspensionMatches,
+        logoUrl: logoUrl ?? this.logoUrl,
         isDemo: isDemo,
       );
 
@@ -245,6 +251,7 @@ class Championship {
         'double_round': doubleRound,
         'yellows_for_suspension': yellowsForSuspension,
         'red_suspension_matches': redSuspensionMatches,
+        'logo_url': logoUrl,
       };
 
   factory Championship.fromMap(Map<String, dynamic> map) => Championship(
@@ -266,6 +273,7 @@ class Championship {
             (map['yellows_for_suspension'] as num?)?.toInt() ?? 3,
         redSuspensionMatches:
             (map['red_suspension_matches'] as num?)?.toInt() ?? 1,
+        logoUrl: map['logo_url'] as String? ?? '',
       );
 }
 

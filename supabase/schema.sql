@@ -383,3 +383,5 @@ create policy "contato time escrita" on public.team_contacts
       where t.id = team_id and public.is_championship_owner(t.championship_id)
     )
   );
+
+alter table public.championships add column if not exists logo_url text not null default '';

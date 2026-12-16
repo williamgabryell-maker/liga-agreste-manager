@@ -221,7 +221,12 @@ class ChampionshipDetailPage extends StatelessWidget {
       length: tabs.length,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(champ.name, overflow: TextOverflow.ellipsis),
+          title: Row(children: [
+            CrestImage(image: champ.logoUrl, size: 32, name: champ.name),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(champ.name, overflow: TextOverflow.ellipsis)),
+          ]),
           actions: [
             if (canManage)
               IconButton(
