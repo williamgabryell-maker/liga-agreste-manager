@@ -1,0 +1,51 @@
+name: Publicar no GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Gerar icones web
+        run: |
+          python3 - <<'PY'
+          import os, struct, zlib
+          def png(path, size):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              raw = b''.join(b'\x00' + bytes([17,17,17,255])*size for _ in range(size))
+              def chunk(t, d):
+                  c = t + d
+                  return struct.pack('>I', len(d)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
+              data = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+              open(path,'wb').write(data)
+          for p,s in [('web/favicon.png',16),('web/icons/Icon-192.png',192),('web/icons/Icon-512.png',512),('web/icons/Icon-maskable-192.png',192),('web/icons/Icon-maskable-512.png',512)]:
+              if not os.path.exists(p): png(p,s)
+          PY
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /liga-agreste-manager/ --dart-define=SUPABASE_URL=https://fwwkytzwypbqrrcjakbr.supabase.co --dart-define=SUPABASE_ANON_KEY=sb_publishable_lamBZ-GcXFGbkLfgJOaMwg_yYfbj243
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
